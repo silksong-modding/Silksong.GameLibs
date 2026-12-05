@@ -7,12 +7,12 @@ To build this package, you should have ready:
 
 - The version(s) of the game you want to mod
 - The dotnet CLI to build
-- [Highly recommended] The [Nuke global tool](https://nuke.build/docs/getting-started/installation/) with shell completion
+- [Highly recommended] The [Fallout global tool](https://docs.fallout.build/getting-started/installation) with shell completion
   configured
 
-This package uses [Nuke](https://nuke.build) as a build system. The Nuke global tool is not required, but is recommended for
+This package uses [Fallout](https://docs.fallout.build) as a build system. The Fallout global tool is not required, but is recommended for
 additional features such as shell completion and secret management. If you don't want to use the global tool, you can use one
-of the bootstrap scripts (`build.cmd` for windows, `build.ps1` for powershell, or `build.sh` for mac/linux) in place of `nuke`
+of the bootstrap scripts (`build.ps1` for powershell, or `build.sh` for bash) in place of `fallout`
 in all of the example commands below.
 
 ### Common Parameters
@@ -28,33 +28,33 @@ The following parameters are supported in all build targets except for Clean:
 ### Secret Parameters
 
 Certain parameters contain highly sensitive information like NuGet tokens or Steam passwords. Rather than enter/store these
-in plaintext, you can use Nuke's secret management tooling. The recommended way to do this is as follows:
+in plaintext, you can use Fallout's secret management tooling. The recommended way to do this is as follows:
 
-1. Create an empty json file at `.nuke/parameters.local-secrets.json` and copy the `$schema` from `parameters.json`. This
+1. Create an empty json file at `.fallout/parameters.local-secrets.json` and copy the `$schema` from `parameters.json`. This
    file is gitignored so you can use your own secrets
-2. Run `nuke :secrets local-secrets`, choose a password, and use the interface to enter your secrets, then save.
+2. Run `fallout :secrets local-secrets`, choose a password, and use the interface to enter your secrets, then save.
 3. In future runs requiring secrets, provide the flag `--profile local-secrets` to load your encrypted secrets from the file.
    You will be prompted to re-enter the chosen password
 
-Refer to [Nuke's documentation](https://nuke.build/docs/global-tool/secrets/) for additional detail.
+Refer to [Fallout's documentation](https://docs.fallout.build/docs/global-tool/secrets) for additional detail.
 
 There are also less-secure ways to enter secrets, should you choose to do so:
 
 - With command line flags as usual (preferred for future CI use cases)
-- In a `parameters.<profile>.json` entry using plaintext instead Nuke's encryption mechanism
-- In an environment variable, such as `NUGET_API_KEY`, `FORGE_NUGET_API_KEY`, or their `NUKE_`-prefixed forms
+- In a `parameters.<profile>.json` entry using plaintext instead of Fallout's encryption mechanism
+- In an environment variable, such as `NUGET_API_KEY`, `FORGE_NUGET_API_KEY`, or their `FALLOUT_`-prefixed forms
 
 ### Preparing game files
 
 If adding support for a new patch, the first step is to record the version and manifest IDs for each depot at that version
 in `build/SilksongVersionInfo.cs`.
-- For the latest patch, run `nuke get-current-version-info`. This will retrieve the latest manifests and game version without
+- For the latest patch, run `fallout get-current-version-info`. This will retrieve the latest manifests and game version without
   needing to open the game.
 - For older patches, use [SteamDB](https://steamdb.info/app/1030300/patchnotes/) to find the patch corresponding to the release
   date and copy down the manifest IDs from the bottom of each depot's section. You will need to downpatch and launch the game
   if you don't know the game version.
 
-Game files can be downloaded using `nuke download-depots`. This will prompt you to log into Steam. You must own the game on
+Game files can be downloaded using `fallout download-depots`. This will prompt you to log into Steam. You must own the game on
 Steam to use this tooling. By default, a Steam Guard QR code will be generated to log in without typing your username and password.
 Using a QR code is the most secure way to log in to Steam if possible, as the credentials are never stored outside program memory
 and therefore cannot be leaked. If QR code login is not available (e.g. because of https://github.com/silksong-modding/Silksong.GameLibs/issues/16)
@@ -70,12 +70,12 @@ in the csproj.
 
 ### Building packages
 
-Packages can be built using `nuke package`. Packaging requires game files to be available in the `ref` folder. Steam users
+Packages can be built using `fallout package`. Packaging requires game files to be available in the `ref` folder. Steam users
 can accomplish this with the `download-depots` target as detailed above.
 
 ### Publishing packages
 
-Packages can be published using `nuke publish`. Packages are pushed to both the
+Packages can be published using `fallout publish`. Packages are pushed to both the
 [forge NuGet feed](https://git.silksong-modding.org/silksong-modding/-/packages) and nuget.org, so two keys are required:
 
 - `--forge-nuget-api-key`: a git.silksong-modding.org access token with package write scope
@@ -91,10 +91,10 @@ The publishing target has several guard rails to prevent incorrect publishes. Be
 
 ### Cleaning up
 
-Build artifacts can be cleaned up with `nuke clean`.
+Build artifacts can be cleaned up with `fallout clean`.
 
 ### Combining targets
 
-Nuke supports chaining targets and will ensure that they execute in the correct order. For example, to download depots, build,
-and publish from a fresh state, you might do `nuke clean download-depots publish` and all 3 targets will be executed. You can
-use `nuke --plan` to visualize the order targets will be executed.
+Fallout supports chaining targets and will ensure that they execute in the correct order. For example, to download depots, build,
+and publish from a fresh state, you might do `fallout clean download-depots publish` and all 3 targets will be executed. You can
+use `fallout --plan` to visualize the order targets will be executed.

@@ -59,7 +59,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!--Exclude nuke build files-->
+    <!--Exclude fallout build files-->
     <Compile Remove="build\**" />
     <EmbeddedResource Remove="build\**" />
     <None Remove="build\**" />
