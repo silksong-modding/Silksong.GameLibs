@@ -73,6 +73,20 @@ in the csproj.
 Packages can be built using `fallout package`. Packaging requires game files to be available in the `ref` folder. Steam users
 can accomplish this with the `download-depots` target as detailed above.
 
+### Generating changelogs
+
+A Markdown changelog of API changes between two game versions can be generated with `fallout diff-versions`, passing exactly
+two versions, oldest first, e.g. `fallout diff-versions --target-silksong-versions 1.0.29980 1.0.30000`. Game files for both
+versions must be available in the `ref` folder.
+
+The changelog lists added, removed and changed namespaces, types and members (fields, properties, events and methods) at every
+accessibility, which makes it useful for mods that use publicizers, reflection or Harmony. Compiler-generated code and method
+bodies are not compared. Parameter names are compared, since Harmony patches can bind arguments by name. The diff covers
+`Assembly-CSharp`, `Assembly-CSharp-firstpass`, `PlayMaker` and `TeamCherry.*`; to change this, edit `DiffedAssemblyGlobs`
+in `build/Build.cs`.
+
+The output is written to `bin/diffs/<old version>_<new version>.md` by default, or to a path given with `--diff-output`.
+
 ### Publishing packages
 
 Packages can be published using `fallout publish`. Packages are pushed to both the
