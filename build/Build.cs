@@ -1,9 +1,7 @@
 using _build;
+using _build.Diffs;
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
-using DiffPlex.Renderer;
-using ICSharpCode.Decompiler;
-using ICSharpCode.Decompiler.CSharp;
 using Fallout.Common;
 using Fallout.Common.Git;
 using Fallout.Common.IO;
@@ -52,6 +50,9 @@ partial class Build : FalloutBuild
     readonly string SteamUser;
     [Secret, Parameter("Steam password for downloading game files. If either username or password is absent, QR login will be used.")]
     readonly string SteamPassword;
+
+    [Parameter("Output path for the DiffVersions changelog. Defaults to bin/diffs/<old>_<new>.md")]
+    readonly AbsolutePath DiffOutput;
 
     readonly AbsolutePath BinDir = RootDirectory / "bin";
     readonly AbsolutePath ObjDir = RootDirectory / "obj";
@@ -260,34 +261,40 @@ partial class Build : FalloutBuild
             }
         });
 
+    /// <summary>File name globs (within a version's ref folder) of the assemblies whose API is diffed.</summary>
+    static readonly string[] DiffedAssemblyGlobs = ["Assembly-CSharp.dll", "Assembly-CSharp-firstpass.dll", "PlayMaker.dll", "TeamCherry.*.dll"];
+
     Target DiffVersions => _ => _
-        .Description("Diffs code changes between 2 versions of the game")
+        .Description("Generates a changelog of API changes (types and members, at all accessibilities) between 2 versions of the game")
         .Executes(async () =>
         {
             Assert.Count(TargetSilksongVersions, 2);
-
             SilksongVersionInfo oldVersion = TargetSilksongVersions[0];
-            AbsolutePath oldFolder = RootDirectory / "ref" / oldVersion;
-            AbsolutePath oldPath = oldFolder / "Assembly-CSharp.dll";
             SilksongVersionInfo newVersion = TargetSilksongVersions[1];
-            AbsolutePath newFolder = RootDirectory / "ref" / newVersion;
-            AbsolutePath newPath = newFolder / "Assembly-CSharp.dll";
 
-            Assert.DirectoryExists(oldFolder);
-            Assert.DirectoryExists(newFolder);
+            ApiSnapshot LoadSnapshot(SilksongVersionInfo v)
+            {
+                AbsolutePath folder = RootDirectory / "ref" / v;
+                Assert.DirectoryExists(folder);
+                List<string> assemblies = [.. DiffedAssemblyGlobs.SelectMany(g => folder.GlobFiles(g)).Select(p => (string)p).Distinct().Order()];
+                Log.Information("{Version}: loading {Assemblies}", v, assemblies.Select(Path.GetFileName));
+                return ApiLoader.Load(v.ToString(), assemblies, [folder]);
+            }
 
-            DecompilerSettings settings = new();
-            CSharpDecompiler oldDecomp = new(oldPath, settings);
-            CSharpDecompiler newDecomp = new(newPath, settings);
+            Stopwatch sw = Stopwatch.StartNew();
+            using ApiSnapshot oldApi = await Task.Run(() => LoadSnapshot(oldVersion));
+            using ApiSnapshot newApi = await Task.Run(() => LoadSnapshot(newVersion));
+            Log.Information("Loaded {OldCount} and {NewCount} types in {Elapsed}", oldApi.Types.Count, newApi.Types.Count, sw.Elapsed);
 
-            Debugger.Launch();
+            sw.Restart();
+            ApiDiff diff = ApiDiffer.Diff(oldApi, newApi);
+            string markdown = MarkdownChangelogWriter.Write(diff);
+            Log.Information("Diffed in {Elapsed}: {Types} types and {Members} members changed",
+                sw.Elapsed, diff.Types.Count(), diff.Members.Count());
 
-            Task<string> oldStr = Task.Run(() => oldDecomp.DecompileWholeModuleAsString());
-            Task<string> newStr = Task.Run(() => newDecomp.DecompileWholeModuleAsString());
-            await Task.WhenAll(oldStr, newStr);
-
-            string diff = UnidiffRenderer.GenerateUnidiff(oldStr.Result, newStr.Result, oldPath, newPath);
-            Console.WriteLine(diff);
+            AbsolutePath output = DiffOutput ?? BinDir / "diffs" / $"{oldVersion}_{newVersion}.md";
+            output.WriteAllText(markdown);
+            Log.Information("Wrote changelog to {Output}", output);
         });
 
     private IEnumerable<SilksongVersionInfo> GetTargetVersions()
