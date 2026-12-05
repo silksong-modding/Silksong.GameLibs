@@ -1,6 +1,9 @@
 using _build;
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
+using DiffPlex.Renderer;
+using ICSharpCode.Decompiler;
+using ICSharpCode.Decompiler.CSharp;
 using Fallout.Common;
 using Fallout.Common.Git;
 using Fallout.Common.IO;
@@ -10,7 +13,9 @@ using Fallout.Common.Tools.DotNet;
 using Fallout.Common.Tools.Git;
 using Serilog;
 using SteamKit2;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -253,6 +258,36 @@ partial class Build : FalloutBuild
             {
                 Log.Information("All up to date for latest version: {Info}", versionInfo.ToDetailedString());
             }
+        });
+
+    Target DiffVersions => _ => _
+        .Description("Diffs code changes between 2 versions of the game")
+        .Executes(async () =>
+        {
+            Assert.Count(TargetSilksongVersions, 2);
+
+            SilksongVersionInfo oldVersion = TargetSilksongVersions[0];
+            AbsolutePath oldFolder = RootDirectory / "ref" / oldVersion;
+            AbsolutePath oldPath = oldFolder / "Assembly-CSharp.dll";
+            SilksongVersionInfo newVersion = TargetSilksongVersions[1];
+            AbsolutePath newFolder = RootDirectory / "ref" / newVersion;
+            AbsolutePath newPath = newFolder / "Assembly-CSharp.dll";
+
+            Assert.DirectoryExists(oldFolder);
+            Assert.DirectoryExists(newFolder);
+
+            DecompilerSettings settings = new();
+            CSharpDecompiler oldDecomp = new(oldPath, settings);
+            CSharpDecompiler newDecomp = new(newPath, settings);
+
+            Debugger.Launch();
+
+            Task<string> oldStr = Task.Run(() => oldDecomp.DecompileWholeModuleAsString());
+            Task<string> newStr = Task.Run(() => newDecomp.DecompileWholeModuleAsString());
+            await Task.WhenAll(oldStr, newStr);
+
+            string diff = UnidiffRenderer.GenerateUnidiff(oldStr.Result, newStr.Result, oldPath, newPath);
+            Console.WriteLine(diff);
         });
 
     private IEnumerable<SilksongVersionInfo> GetTargetVersions()
