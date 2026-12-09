@@ -16,10 +16,7 @@ public static class MarkdownChangelogWriter
     public static string Write(ApiDiff diff)
     {
         StringBuilder sb = new();
-        sb.AppendLine($"# API changes: {diff.OldName} → {diff.NewName}");
-        sb.AppendLine();
-        sb.AppendLine("Covers all declared types and members at every accessibility, excluding compiler-generated code. "
-            + "Method bodies are not compared.");
+        sb.AppendLine($"# {diff.OldName} → {diff.NewName}");
         sb.AppendLine();
         WriteSummary(sb, diff);
 
