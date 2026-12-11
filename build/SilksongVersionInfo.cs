@@ -128,6 +128,15 @@ public record SilksongVersionInfo
         LinuxManifestId = 7921642076658611197
     };
 
+    // Sea of Sorrow launch patch
+    public static readonly SilksongVersionInfo _1_1_33339 = new()
+    {
+        Version = "1.1.33339",
+        WindowsManifestId = 2689580834018581904,
+        MacManifestId = 4451388734196514223,
+        LinuxManifestId = 2072692337956276794
+    };
+
     public sealed override string ToString() => Version;
     public string ToDetailedString()
     {
