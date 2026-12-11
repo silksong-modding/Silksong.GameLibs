@@ -37,9 +37,6 @@ partial class Build : FalloutBuild
     [Parameter("Whether to treat the build as a dryrun. Actions will be logged but not performed.")]
     readonly bool DryRun;
 
-    [Secret, Parameter("The nuget.org API key to use for publishing")]
-    readonly string NuGetApiKey;
-
     [Secret, Parameter("The git.silksong-modding.org access token (with package write scope) to use for publishing to the forge NuGet feed")]
     readonly string ForgeNuGetApiKey;
 
@@ -93,7 +90,6 @@ partial class Build : FalloutBuild
     Target Publish => _ => _
         .Description("Publishes NuGet packages for the specified game versions with guardrails. If no versions are specified, all versions will published.")
         .DependsOn(Clean, Package)
-        .Requires(() => NuGetApiKey)
         .Requires(() => ForgeNuGetApiKey)
         .Executes(() =>
         {
@@ -123,7 +119,6 @@ partial class Build : FalloutBuild
             (string Source, string ApiKey)[] feeds =
             [
                 (ForgeNuGetSource, ForgeNuGetApiKey),
-                (NuGetOrgSource, NuGetApiKey),
             ];
             foreach ((string source, string apiKey) in feeds)
             {
