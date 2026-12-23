@@ -145,6 +145,14 @@ public record SilksongVersionInfo
         LinuxManifestId = 1575374219702122671 
     };
 
+    public static readonly SilksongVersionInfo _1_1_33502 = new() 
+    { 
+        Version = "1.1.33502", 
+        WindowsManifestId = 1359519868171304170, 
+        MacManifestId = 6133603545046904024, 
+        LinuxManifestId = 6884175362890901587 
+    };
+
     public sealed override string ToString() => Version;
     public string ToDetailedString()
     {
