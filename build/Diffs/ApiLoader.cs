@@ -60,6 +60,12 @@ public static class ApiLoader
                     {
                         continue;
                     }
+                    // synthesized by the type system rather than declared, e.g. the implicit parameterless constructor
+                    // of structs and enums. These have no ID string and can't change between versions.
+                    if (member.MetadataToken.IsNil)
+                    {
+                        continue;
+                    }
                     members[member.GetIdString()] = member;
                 }
 
